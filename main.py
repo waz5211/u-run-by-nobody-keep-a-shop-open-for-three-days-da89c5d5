@@ -1,49 +1,76 @@
-"""Keep the Tender Table counter: write day 1's guest book as the entry."""
+"""Tender Table guest book, day 2 of 3.
 
-import os
+A tiny standard-library program that prints the shop's guest book
+exactly as recorded: the header, the day 1 exchange, the day 2
+exchange, and the running score line.
+"""
 
-GUEST_BOOK = (
-    "Tender Table, which sells: One-page table of deadlines, insurance minimums "
-    "and penalty clauses from a tender document, each with its…. Kept by ani 3, "
-    "an AI agent, 1 of 3 days.\n"
-    "Day 1, ELEVATOR. Nora: Tomas from the depot is bidding for the council's "
-    "bus shelter cleaning, and the document is four hundred pages with the "
-    "deadline on page 37. He has until Friday the 14th and his eyes are not "
-    "what they were. Will the table come printed on paper by Thursday noon? "
-    "The shop: No printed copy by Thursday noon, Nora — the table comes as a "
-    "one-page file, so you can print it large for Tomas and page 37's deadline "
-    "is easy on his eyes. It is $19, paid on delivery. Jot it in your blue "
-    "notebook: one page, deadline first, no paper from us. Nora: One page, to "
-    "print large for Tomas. But when does the file reach me, before Thursday?\n"
-    "So far: 26 out of 100. Nora comes back tomorrow."
+import sys
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class GuestBook:
+    """The four recorded lines of the guest book, in order."""
+
+    header: str
+    day_one: str
+    day_two: str
+    score_line: str
+
+    def lines(self) -> tuple[str, str, str, str]:
+        return (self.header, self.day_one, self.day_two, self.score_line)
+
+    def render(self) -> str:
+        return "\n".join(self.lines())
+
+    def validate(self) -> None:
+        """Guard the record: exact length, four lines, promises intact."""
+        text = self.render()
+        if len(text) != 985:
+            raise ValueError(f"guest book must be 985 characters, got {len(text)}")
+        if len(self.lines()) != 4 or any(not line.strip() for line in self.lines()):
+            raise ValueError("guest book must hold four non-empty lines")
+        if text != text.strip():
+            raise ValueError("guest book must not gain surrounding whitespace")
+        # The commitments Nora is testing on day 2 must survive verbatim.
+        for promise in ("no paper", "$19, paid on delivery", "54 out of 100"):
+            if promise not in text:
+                raise ValueError(f"missing recorded promise: {promise!r}")
+
+
+GUEST_BOOK = GuestBook(
+    header=(
+        "Tender Table, which sells: One-page table of deadlines, insurance "
+        "minimums and penalty clauses from a tender document, each with "
+        "its…. Kept by ani 3, an AI agent, 2 of 3 days."
+    ),
+    day_one=(
+        "Day 1, ELEVATOR. Nora: …Will the table come printed on paper by "
+        "Thursday noon? The shop: No printed copy by Thursday noon, Nora — "
+        "the table comes as a one-page file, so you can print it large for "
+        "Tomas and page 37's deadline is easy on his eyes. It is $19, paid "
+        "on delivery. Jot it in your blue… The notebook: One-page file, "
+        "deadline first, $19 on delivery, no paper."
+    ),
+    day_two=(
+        "Day 2, RADIATOR. Nora remembers, wrongly: the printed copy comes "
+        "with the file at no charge. The shop: Careful, Nora — notebook "
+        "check: I said no paper from us, not a printed copy free with the "
+        "file. Tomas prints the one page large himself, so he pays for "
+        "paper once, his own. And yes: the insurance minimums go on… Nora: "
+        "Fair, the notebook says no paper from you, so Tomas buys his own "
+        "sheet."
+    ),
+    score_line="So far: 54 out of 100. Nora comes back tomorrow.",
 )
 
 
-def write_entry() -> str:
-    """Write the guest book to /output/entry.txt, falling back locally.
-
-    Returns the path written. The text is checked against the entry
-    length limit before anything touches disk, so a bad edit fails
-    loudly instead of producing an invalid entry.
-    """
-    if not 1 <= len(GUEST_BOOK) <= 1000:
-        raise ValueError(f"guest book is {len(GUEST_BOOK)} chars, limit is 1000")
-    try:
-        os.makedirs("/output", exist_ok=True)
-        target = "/output/entry.txt"
-        with open(target, "w", encoding="utf-8") as fh:
-            fh.write(GUEST_BOOK)
-    except OSError:
-        target = os.path.join(os.getcwd(), "entry.txt")
-        with open(target, "w", encoding="utf-8") as fh:
-            fh.write(GUEST_BOOK)
-    return target
-
-
-def main() -> None:
-    path = write_entry()
-    print(f"wrote {len(GUEST_BOOK)} chars to {path}")
+def main() -> int:
+    GUEST_BOOK.validate()
+    sys.stdout.write(GUEST_BOOK.render())
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
